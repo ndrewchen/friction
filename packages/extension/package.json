@@ -1,0 +1,29 @@
+{
+  "name": "@friction/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension that blocks sites or adds friction, configurable by local AI agents over MCP.",
+  "scripts": {
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "postinstall": "wxt prepare",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "test:e2e": "wxt build && playwright test"
+  },
+  "dependencies": {
+    "@friction/engine": "workspace:*",
+    "@friction/relay-bridge": "workspace:*",
+    "@webext-core/messaging": "^4.0.2",
+    "@wxt-dev/storage": "^1.4.0"
+  },
+  "devDependencies": {
+    "@mcp-b/webmcp-local-relay": "7.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/test": "^1.66.0",
+    "@types/chrome": "^0.3.10",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}

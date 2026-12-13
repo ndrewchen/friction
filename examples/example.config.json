@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "no-social-workday",
+      "description": "Hard block social media during work hours",
+      "match": { "sites": ["x.com", "instagram.com", "facebook.com"] },
+      "when": { "schedule": [{ "days": ["weekdays"], "time": "09:00-17:00" }] },
+      "do": [{ "block": { "message": "Back to work." } }]
+    },
+    {
+      "id": "youtube-declutter",
+      "description": "Always strip Shorts and recommendations, but keep YouTube usable",
+      "match": { "sites": ["youtube.com"] },
+      "do": [{ "hide": { "selectors": ["ytd-reel-shelf-renderer", "#related", "ytd-rich-grid-renderer"] } }]
+    },
+    {
+      "id": "reddit-friction",
+      "description": "Growing wait plus a stated reason, then 10 minutes of access",
+      "match": { "sites": ["reddit.com"], "except": ["reddit.com/r/learnprogramming"] },
+      "do": [
+        { "wait": { "seconds": 5, "grow": { "add": 5, "max": 60, "counter": "reddit-visits" } } },
+        { "ask": { "prompt": "What are you looking for?", "min_chars": 10 } }
+      ],
+      "pass": { "for": "10m" }
+    },
+    {
+      "id": "news-timer",
+      "description": "Show the news budget while browsing news",
+      "match": { "sites": ["nytimes.com", "cnn.com"] },
+      "do": [{ "show": { "timer": "news" } }]
+    },
+    {
+      "id": "news-budget",
+      "description": "Block news once the daily 20 minute budget is used",
+      "match": { "sites": ["nytimes.com", "cnn.com"] },
+      "when": { "counter": { "name": "news", "reached": "20m" } },
+      "do": [{ "block": { "message": "News budget used for today." } }]
+    },
+    {
+      "id": "lockdown",
+      "description": "During lockdown, everything except work tools is blocked",
+      "match": { "sites": ["*"], "except": ["github.com", "docs.google.com", "localhost"] },
+      "when": { "mode": "lockdown" },
+      "do": [{ "block": {} }]
+    }
+  ],
+  "counters": {
+    "news": {
+      "match": { "sites": ["nytimes.com", "cnn.com"] },
+      "measure": "time",
+      "reset": "daily"
+    },
+    "reddit-visits": {
+      "match": { "sites": ["reddit.com"] },
+      "measure": "visits",
+      "reset": "daily"
+    }
+  },
+  "modes": {
+    "lockdown": { "description": "Started manually, e.g. friction_start_mode for 2h" }
+  }
+}

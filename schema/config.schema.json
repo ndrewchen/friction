@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ndrewchen/friction/main/schema/config.schema.json",
+  "title": "friction config",
+  "description": "Rules that block sites or add friction to them. See docs/primitives.md for semantics.",
+  "type": "object",
+  "required": ["version", "rules"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "rules": {
+      "type": "array",
+      "description": "Order matters only for running hurdles: earlier rules' hurdles run first.",
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "counters": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "#/$defs/counter" }
+    },
+    "modes": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "#/$defs/mode" }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^[0-9]+(s|m|h)$",
+      "description": "Integer plus unit: 30s, 10m, 2h."
+    },
+    "day": {
+      "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun", "weekdays", "weekends", "daily"]
+    },
+    "timeRange": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "description": "HH:MM-HH:MM local time. End before start wraps past midnight."
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "days": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/day" } },
+        "time": { "$ref": "#/$defs/timeRange" }
+      }
+    },
+    "schedule": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Holds when the current time is inside any window.",
+      "items": { "$ref": "#/$defs/window" }
+    },
+    "sitePattern": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Domain (includes subdomains), optional path prefix, * wildcard. '*' alone matches everything."
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["sites"] }, { "required": ["keywords"] }],
+      "properties": {
+        "sites": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sitePattern" } },
+        "except": { "type": "array", "items": { "$ref": "#/$defs/sitePattern" } },
+        "keywords": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "when": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "All listed conditions must hold.",
+      "properties": {
+        "schedule": { "$ref": "#/$defs/schedule" },
+        "mode": { "$ref": "#/$defs/name" },
+        "counter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "reached"],
+          "properties": {
+            "name": { "$ref": "#/$defs/name" },
+            "reached": {
+              "description": "Duration for time counters, integer for visits counters. Holds when value >= reached.",
+              "oneOf": [{ "$ref": "#/$defs/duration" }, { "type": "integer", "minimum": 1 }]
+            }
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "block": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "message": { "type": "string" } }
+        },
+        "wait": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds"],
+          "properties": {
+            "seconds": { "type": "integer", "minimum": 1, "maximum": 3600 },
+            "grow": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["add"],
+              "properties": {
+                "add": { "type": "integer", "minimum": 1 },
+                "max": { "type": "integer", "minimum": 1, "maximum": 3600 },
+                "counter": { "$ref": "#/$defs/name", "description": "A visits counter. Default: times this rule was passed since midnight." }
+              }
+            }
+          }
+        },
+        "ask": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prompt"],
+          "properties": {
+            "prompt": { "type": "string", "minLength": 1 },
+            "min_chars": { "type": "integer", "minimum": 1, "default": 1 }
+          }
+        },
+        "type": {
+          "type": "object",
+          "additionalProperties": false,
+          "oneOf": [{ "required": ["text"] }, { "required": ["random"] }],
+          "properties": {
+            "text": { "type": "string", "minLength": 1 },
+            "random": { "type": "integer", "minimum": 1, "maximum": 500 }
+          }
+        },
+        "hide": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["selectors"],
+          "properties": {
+            "selectors": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "style": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "grayscale": { "type": "number", "minimum": 0, "maximum": 1 },
+            "blur": { "type": "number", "minimum": 0, "maximum": 50 }
+          }
+        },
+        "show": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "timer": { "$ref": "#/$defs/name", "description": "\"visit\" or a counter name." },
+            "banner": { "type": "string", "minLength": 1 }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "pass": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "for": { "$ref": "#/$defs/duration" },
+        "scope": { "enum": ["site", "rule"], "default": "site" }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "match", "do"],
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "description": { "type": "string" },
+        "enabled": { "type": "boolean", "default": true },
+        "match": { "$ref": "#/$defs/match" },
+        "when": { "$ref": "#/$defs/when" },
+        "do": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+        "pass": { "$ref": "#/$defs/pass" }
+      }
+    },
+    "counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["match", "measure", "reset"],
+      "properties": {
+        "description": { "type": "string" },
+        "match": { "$ref": "#/$defs/match" },
+        "measure": { "enum": ["time", "visits"] },
+        "reset": { "enum": ["hourly", "daily", "weekly"] }
+      }
+    },
+    "mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "schedule": { "$ref": "#/$defs/schedule" }
+      }
+    }
+  }
+}

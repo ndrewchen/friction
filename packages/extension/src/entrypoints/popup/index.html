@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>friction</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>friction</strong>
+      <span id="relay" class="pill">…</span>
+    </header>
+    <section>
+      <h2>Modes</h2>
+      <ul id="modes"></ul>
+    </section>
+    <section>
+      <h2>Counters</h2>
+      <ul id="counters"></ul>
+    </section>
+    <section>
+      <h2>Rules</h2>
+      <ul id="rules"></ul>
+    </section>
+    <details>
+      <summary>Edit config (JSON)</summary>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="save">Save</button>
+        <span id="message" role="status"></span>
+      </div>
+    </details>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

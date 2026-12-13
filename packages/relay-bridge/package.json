@@ -1,0 +1,21 @@
+{
+  "name": "@friction/relay-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Expose MCP tools from a browser extension's service worker to local agents through @mcp-b/webmcp-local-relay.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./chrome": "./src/chrome.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@mcp-b/webmcp-local-relay": "7.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/chrome": "^0.3.10",
+    "vitest": "^5.1.2"
+  }
+}

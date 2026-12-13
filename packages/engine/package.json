@@ -1,0 +1,19 @@
+{
+  "name": "@friction/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure decision logic for friction: matching, schedules, counters, passes, validation.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "^4.1.8"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

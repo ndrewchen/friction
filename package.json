@@ -1,0 +1,25 @@
+{
+  "name": "friction",
+  "private": true,
+  "type": "module",
+  "description": "Block sites or add friction to them in Chrome, configured by your local AI agent over MCP.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ndrewchen/friction.git"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @friction/extension test:e2e"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}
