@@ -22,6 +22,7 @@ export default defineContentScript({
     let tabId: number | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let lastTitle = "";
+    let lastUrl = "";
     const logged = new Set<string>();
 
     const logOnce = (key: string, event: Parameters<typeof sendMessage<"logEvent">>[1]) => {
@@ -40,6 +41,7 @@ export default defineContentScript({
       if (!config || !state || ctx.isInvalid) return;
       const now = Date.now();
       lastTitle = document.title;
+      lastUrl = location.href;
       const page = { url: location.href, title: document.title, ...(tabId === undefined ? {} : { tabId }) };
       const decision = evaluate(config, state, page, now);
 
@@ -92,9 +94,9 @@ export default defineContentScript({
       chrome.storage.onChanged.removeListener(onStorage);
       clearTimeout(timer);
     });
-    ctx.addEventListener(window, "wxt:locationchange", apply);
-    // Titles change without navigation (keyword rules match titles).
-    ctx.setInterval(() => document.title !== lastTitle && apply(), 1000);
+    // Single-page apps change the address and title without loading a new page (and keyword rules
+    // match titles), so check both regularly.
+    ctx.setInterval(() => (location.href !== lastUrl || document.title !== lastTitle) && apply(), 500);
 
     try {
       [tabId] = await Promise.all([whoami(), refresh()]);

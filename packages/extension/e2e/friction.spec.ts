@@ -1,4 +1,4 @@
-import { Agent, expect, test } from "./fixtures.ts";
+import { Agent, EXTENSION_ID, expect, test } from "./fixtures.ts";
 
 const overlay = (page: import("@playwright/test").Page) => page.locator("friction-overlay");
 
@@ -222,4 +222,47 @@ test("without pass.for, clearing the hurdles lets the visit continue in that tab
   const other = await context.newPage();
   await other.goto(site("manga.test"));
   await expect(other.getByText("Take a breath.")).toBeVisible();
+});
+
+test("a rule applies when a page changes its address without reloading", async ({ context, agent, site }) => {
+  await agent.call("friction_upsert_rule", { rule: { id: "no-shorts", match: { sites: ["video.test/shorts"] }, do: [{ block: { message: "No Shorts." } }] } });
+  const page = await context.newPage();
+  await page.goto(site("video.test"));
+  await expect(page.locator("#headline")).toBeVisible();
+  await expect(overlay(page)).toHaveCount(0);
+
+  await page.evaluate(() => history.pushState({}, "", "/shorts/abc"));
+  await expect(page.getByText("No Shorts.")).toBeVisible();
+
+  await page.evaluate(() => history.pushState({}, "", "/watch?v=1"));
+  await expect(overlay(page)).toHaveCount(0);
+});
+
+test("the popup edits the config and starts and stops modes", async ({ context, agent }) => {
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
+  await expect(popup.getByText("No rules yet.")).toBeVisible();
+
+  await popup.getByText("Edit config (JSON)").click();
+  const editor = popup.locator("#editor");
+  await editor.fill('{ "version": 1, "rules": [{ "id": "x", "match": {}, "do": [] }] }');
+  await popup.getByRole("button", { name: "Save" }).click();
+  await expect(popup.locator("#message")).toContainText("/rules/0");
+  expect((await agent.call("friction_get_config")).config.rules).toEqual([]);
+
+  const config = {
+    version: 1,
+    rules: [{ id: "focus-block", match: { sites: ["social.test"] }, when: { mode: "focus" }, do: [{ block: {} }] }],
+    modes: { focus: {} },
+  };
+  await editor.fill(JSON.stringify(config));
+  await popup.getByRole("button", { name: "Save" }).click();
+  await expect(popup.locator("#message")).toHaveText("Saved.");
+  expect((await agent.call("friction_get_config")).config).toEqual(config);
+  await expect(popup.locator("#rules")).toContainText("focus-block");
+
+  await popup.getByRole("button", { name: "Start" }).click();
+  await expect.poll(async () => (await agent.call("friction_get_stats")).activeModes).toEqual(["focus"]);
+  await popup.getByRole("button", { name: "Stop" }).click();
+  await expect.poll(async () => (await agent.call("friction_get_stats")).activeModes).toEqual([]);
 });
