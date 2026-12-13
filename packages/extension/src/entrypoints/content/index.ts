@@ -94,9 +94,20 @@ export default defineContentScript({
       chrome.storage.onChanged.removeListener(onStorage);
       clearTimeout(timer);
     });
-    // Single-page apps change the address and title without loading a new page (and keyword rules
-    // match titles), so check both regularly.
-    ctx.setInterval(() => (location.href !== lastUrl || document.title !== lastTitle) && apply(), 500);
+    // Single-page apps change the address and title without loading a new page (keyword rules match
+    // titles too). Listen for both instead of polling.
+    const recheck = () => (location.href !== lastUrl || document.title !== lastTitle) && apply();
+    const nav = (window as unknown as { navigation?: EventTarget }).navigation;
+    if (nav) ctx.addEventListener(nav as unknown as Window, "currententrychange" as keyof WindowEventMap, recheck);
+    ctx.addEventListener(window, "popstate", recheck);
+    const titleWatcher = new MutationObserver(recheck);
+    const watchTitle = () => {
+      const head = document.head ?? document.documentElement;
+      titleWatcher.observe(head, { subtree: true, childList: true, characterData: true });
+    };
+    if (document.head) watchTitle();
+    else ctx.addEventListener(document, "DOMContentLoaded", watchTitle);
+    ctx.onInvalidated(() => titleWatcher.disconnect());
 
     try {
       [tabId] = await Promise.all([whoami(), refresh()]);

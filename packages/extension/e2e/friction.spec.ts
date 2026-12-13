@@ -266,3 +266,12 @@ test("the popup edits the config and starts and stops modes", async ({ context, 
   await popup.getByRole("button", { name: "Stop" }).click();
   await expect.poll(async () => (await agent.call("friction_get_stats")).activeModes).toEqual([]);
 });
+
+test("keyword rules apply when a page changes its title", async ({ context, agent, site }) => {
+  await agent.call("friction_upsert_rule", { rule: { id: "no-breaking", match: { keywords: ["breaking"] }, do: [{ block: { message: "Not now." } }] } });
+  const page = await context.newPage();
+  await page.goto(site("news.test"));
+  await expect(page.locator("#headline")).toBeVisible();
+  await page.evaluate(() => (document.title = "BREAKING: something happened"));
+  await expect(page.getByText("Not now.")).toBeVisible();
+});
