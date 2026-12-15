@@ -275,3 +275,15 @@ test("keyword rules apply when a page changes its title", async ({ context, agen
   await page.evaluate(() => (document.title = "BREAKING: something happened"));
   await expect(page.getByText("Not now.")).toBeVisible();
 });
+
+test("when a pass expires, the hurdles come back in the open tab without a reload", async ({ context, agent, site }) => {
+  await agent.call("friction_upsert_rule", {
+    rule: { id: "check-in", match: { sites: ["social.test"] }, do: [{ ask: { prompt: "Still worth it?" } }], pass: { for: "3s" } },
+  });
+  const page = await context.newPage();
+  await page.goto(site("social.test"));
+  await page.getByRole("textbox").fill("yes");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(overlay(page)).toHaveCount(0);
+  await expect(page.getByText("Still worth it?")).toBeVisible({ timeout: 8000 });
+});
