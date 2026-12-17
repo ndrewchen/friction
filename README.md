@@ -50,6 +50,29 @@ switch tabs or load a page, otherwise within 30 seconds. Its `friction_*` tools 
 the agent reports them missing right after starting, give it that long and ask again.
 The popup shows whether an agent is connected, the current modes and counters, and a JSON editor.
 
+**Tools from the first message (optional).** To keep the extension connected between agent sessions, run a
+relay on its own; agents' relays then join it and have the tools at once (and take over if it stops). It
+costs one Node process, about 75 MB of memory and next to no CPU. On macOS, as a login service:
+```bash
+cat > ~/Library/LaunchAgents/dev.friction.relay.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>dev.friction.relay</string>
+  <key>ProgramArguments</key><array>
+    <string>$(which node)</string><string>$PWD/packages/extension/scripts/relay-service.mjs</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/friction-relay.log</string>
+</dict></plist>
+EOF
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/dev.friction.relay.plist
+```
+Run it from the repository root. To remove it: `launchctl bootout gui/$(id -u)/dev.friction.relay` and delete
+the file.
+
 **Port 9333 taken?** Start the relay with another `--port`, then set the same port in the extension: open
 `chrome://extensions`, click **service worker** on the friction card, and run
 `chrome.storage.local.set({ relayPort: 9444 })` in its console. It reconnects at once.

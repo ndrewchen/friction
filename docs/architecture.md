@@ -46,6 +46,7 @@ patterns Chrome documents:
 
 | Concern | Behaviour |
 |---|---|
+| Relay lifetime | A relay normally runs only while an agent does. `packages/extension/scripts/relay-service.mjs` runs one on its own (no MCP side, so it doesn't exit when its input closes or its parent goes); agents' relays find the port taken and join it as clients, and the first client takes over if it stops |
 | Port | One fixed port (9333 by default, stored as `relayPort`; changing it reconnects at once), no discovery. Chrome throttles WebSocket attempts after repeated failures, so probing a range of ports makes every attempt slow, including the one to the live port. A second agent's relay finds the first on 9333 and shares it |
 | Identity check | The relay must answer with `server-hello` from `webmcp-local-relay`; anything else on the port is refused |
 | Handshake | `hello` with a stable source id (random, kept in storage) and the extension's origin → `hello/accepted` → `tools/list` |
