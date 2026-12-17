@@ -34,5 +34,5 @@ npx -y @mcp-b/webmcp-local-relay@7.0.0 --port 9333 --widget-origin chrome-extens
 
 Pin your extension id with a `key` in the manifest so the origin stays the same across installs.
 
-Connection behaviour (fixed port, keepalive, backoff plus alarm, dead-socket detection) is described in
+Connection behaviour (fixed port, keepalive, backoff plus alarm, retry on tab activity, dead-socket detection) is described in
 [docs/architecture.md](../../docs/architecture.md#connecting-to-agents). Requires Chrome 116+.

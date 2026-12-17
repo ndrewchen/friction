@@ -5,7 +5,7 @@ import type { RelayBridge } from "../src/index.ts";
 type Listener = (...args: any[]) => void;
 
 function fakeChrome(existingAlarm?: { periodInMinutes: number }) {
-  const listeners: Record<string, Listener[]> = { alarm: [], installed: [], startup: [] };
+  const listeners: Record<string, Listener[]> = { alarm: [], installed: [], startup: [], activated: [], updated: [] };
   const alarms = new Map<string, { periodInMinutes: number }>();
   if (existingAlarm) alarms.set("relay-bridge", existingAlarm);
   const chrome = {
@@ -18,13 +18,17 @@ function fakeChrome(existingAlarm?: { periodInMinutes: number }) {
       onInstalled: { addListener: (fn: Listener) => listeners.installed!.push(fn) },
       onStartup: { addListener: (fn: Listener) => listeners.startup!.push(fn) },
     },
+    tabs: {
+      onActivated: { addListener: (fn: Listener) => listeners.activated!.push(fn) },
+      onUpdated: { addListener: (fn: Listener) => listeners.updated!.push(fn) },
+    },
   };
   vi.stubGlobal("chrome", chrome);
   return { chrome, listeners, alarms };
 }
 
-const fakeBridge = () =>
-  ({ connect: vi.fn(async () => {}), check: vi.fn(async () => {}), setTools: vi.fn(), status: () => "disconnected", close: vi.fn() }) as unknown as RelayBridge & {
+const fakeBridge = (status = "disconnected") =>
+  ({ connect: vi.fn(async () => {}), check: vi.fn(async () => {}), setTools: vi.fn(), status: () => status, close: vi.fn() }) as unknown as RelayBridge & {
     connect: ReturnType<typeof vi.fn>;
     check: ReturnType<typeof vi.fn>;
   };
@@ -71,5 +75,28 @@ describe("keepConnected", () => {
     listeners.startup![0]!();
     listeners.installed![0]!({ reason: "update" });
     expect(bridge.connect).toHaveBeenCalledTimes(3);
+  });
+
+  // A relay starts when an agent session does; the worker is often stopped then. Without this, the
+  // agent sees no tools until the next alarm, up to 30 seconds later.
+  it("tries at once on tab activity while disconnected", () => {
+    const { listeners } = fakeChrome();
+    const bridge = fakeBridge("disconnected");
+    keepConnected(bridge);
+    listeners.activated![0]!({ tabId: 1 });
+    listeners.updated![0]!(1, { status: "loading" });
+    listeners.updated![0]!(1, { title: "x" });
+    expect(bridge.check).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a live or pending connection alone on tab activity", () => {
+    for (const status of ["connected", "connecting"]) {
+      const { listeners } = fakeChrome();
+      const bridge = fakeBridge(status);
+      keepConnected(bridge);
+      listeners.activated![0]!({ tabId: 1 });
+      listeners.updated![0]!(1, { status: "loading" });
+      expect(bridge.check).not.toHaveBeenCalled();
+    }
   });
 });

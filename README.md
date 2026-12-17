@@ -45,7 +45,9 @@ Requires Chrome 116+, Node 22.12+ or 24+ (CI uses 26), and pnpm (`corepack enabl
    }
    ```
 
-The extension connects on its own within 30 seconds of the agent starting; its tools then appear in the agent.
+The relay runs only while your agent does, so the extension connects after the agent starts: at once if you
+switch tabs or load a page, otherwise within 30 seconds. Its `friction_*` tools appear in the agent then; if
+the agent reports them missing right after starting, give it that long and ask again.
 The popup shows whether an agent is connected, the current modes and counters, and a JSON editor.
 
 **Port 9333 taken?** Start the relay with another `--port`, then set the same port in the extension: open

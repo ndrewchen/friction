@@ -50,7 +50,7 @@ patterns Chrome documents:
 | Identity check | The relay must answer with `server-hello` from `webmcp-local-relay`; anything else on the port is refused |
 | Handshake | `hello` with a stable source id (random, kept in storage) and the extension's origin → `hello/accepted` → `tools/list` |
 | Staying alive | A message at least every 20 seconds while connected (Chrome 116+ keeps a worker with recent WebSocket traffic running): an unsolicited `pong` on a timer, plus answers to the relay's pings |
-| Reconnecting | Retries after 1, 2, 3, 5, 10, then every 15 seconds while the worker runs. Timers die with the worker, so a 30-second `chrome.alarms` alarm (re-created on every start if missing) wakes a stopped worker to reconnect. Also on install, browser startup and every worker start |
+| Reconnecting | Retries after 1, 2, 3, 5, 10, then every 15 seconds while the worker runs. Timers die with the worker, so a 30-second `chrome.alarms` alarm (re-created on every start if missing) wakes a stopped worker to reconnect. Also on install, browser startup and every worker start. While disconnected, switching tabs or a page starting to load tries at once (these events wake a stopped worker), since the relay usually starts with an agent session while the worker sleeps |
 | Dead connections | A socket that has heard nothing for 60 seconds (the relay pings every 15) is abandoned at once and replaced. Closing it politely is not enough: with a frozen peer, `close()` can stay in "closing" indefinitely |
 | Rejection | If the relay rejects the source (origin not allowed), retry only at the slowest interval |
 | Listeners | Registered synchronously at the top level of the worker, so the event that woke it is never missed |

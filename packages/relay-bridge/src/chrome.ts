@@ -13,6 +13,10 @@ export interface KeepConnectedOptions {
  * listeners registered synchronously, an alarm (re-created if missing on every start) that wakes a
  * stopped worker to reconnect, and connect attempts on install, browser startup and worker start.
  *
+ * While disconnected, tab activity (switching tabs, a page starting to load) also tries at once.
+ * Those events wake a stopped worker, so a relay that starts while the user is browsing is found
+ * within moments instead of at the next alarm, up to 30 seconds later.
+ *
  * Call it synchronously at the top level of the service worker, before any `await`.
  */
 export function keepConnected(bridge: RelayBridge, options: KeepConnectedOptions = {}): void {
@@ -36,6 +40,13 @@ export function keepConnected(bridge: RelayBridge, options: KeepConnectedOptions
   chrome.runtime.onStartup.addListener(() => {
     void ensureAlarm();
     void bridge.connect();
+  });
+  const retryIfDisconnected = () => {
+    if (bridge.status() === "disconnected") void bridge.check();
+  };
+  chrome.tabs.onActivated.addListener(retryIfDisconnected);
+  chrome.tabs.onUpdated.addListener((_tabId, change) => {
+    if (change.status === "loading") retryIfDisconnected();
   });
 
   void ensureAlarm();
